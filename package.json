@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:int": "vitest run -c vitest.int.config.ts",
     "test:sql": "bash tests/sql/run.sh",
