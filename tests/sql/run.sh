@@ -38,5 +38,17 @@ echo "concurrent: true=$trues used=$used (expected 16 / 48)"
 if [ "$trues" != 16 ] || [ "$used" != 48 ]; then echo "FAIL: concurrency"; fail=1; fi
 rm -rf "$tmp"
 
+# Concurrency: 20 parallel create_submission calls for the same key leave exactly one queued row.
+echo ">> concurrency create_submission"
+$PSQL $DBURL -c "delete from submissions where student_id = '00000000-0000-0000-0000-0000000000b1'" || fail=1
+for i in $(seq 1 20); do
+  ( $PSQL $DBURL -tA -c "set role service_role" -c "select public.create_submission('00000000-0000-0000-0000-0000000000b1','00000000-0000-0000-0000-0000000000f1','00000000-0000-0000-0000-0000000000d1','cpp','s$i')" >/dev/null 2>&1 ) &
+done
+wait
+queued=$($PSQL $DBURL -tA -c "select count(*) from submissions where student_id='00000000-0000-0000-0000-0000000000b1' and status='queued'")
+total=$($PSQL $DBURL -tA -c "select count(*) from submissions where student_id='00000000-0000-0000-0000-0000000000b1'")
+echo "concurrent submit: queued=$queued total=$total (expected 1 / 20)"
+if [ "$queued" != 1 ] || [ "$total" != 20 ]; then echo "FAIL: create_submission concurrency"; fail=1; fi
+
 if [ $fail -ne 0 ]; then echo "SQL TESTS FAILED"; exit 1; fi
 echo "SQL TESTS PASSED"
