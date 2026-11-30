@@ -1,0 +1,1 @@
+{ "crons": [{ "path": "/api/judge-queued", "schedule": "5 0 * * *" }] }
