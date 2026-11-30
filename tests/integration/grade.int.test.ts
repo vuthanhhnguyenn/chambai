@@ -204,4 +204,41 @@ describe("gradeSubmission", () => {
     expect(await used()).toBe(0);
     expect(await resultCount(first)).toBe(0);
   });
+
+  it("a second grader cannot claim a fresh judging submission (no double charge, no duplicate results)", async () => {
+    const id = await submit("ok");
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const slow: Judge = {
+      async run(req: RunRequest): Promise<RunResult> {
+        await gate;
+        return judge.run(req);
+      },
+    };
+    const first = gradeSubmission(id, { judge: slow });
+    // wait until the first grader has claimed it
+    for (let i = 0; i < 50 && (await row(id)).status !== "judging"; i++) {
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    expect((await row(id)).status).toBe("judging");
+    const second = await gradeSubmission(id, { judge });
+    expect(second.status).toBe("queued"); // still being judged elsewhere
+    expect(await used()).toBe(3); // only the first grader's reservation remains
+    release();
+    const res = await first;
+    expect(res.status).toBe("done");
+    expect(await resultCount(id)).toBe(3);
+    expect(await used()).toBe(3);
+  });
+
+  it("re-claims a stale judging submission", async () => {
+    const id = await submit("ok");
+    await admin
+      .from("submissions")
+      .update({ status: "judging", judging_started_at: new Date(Date.now() - 10 * 60_000).toISOString() })
+      .eq("id", id);
+    const res = await gradeSubmission(id, { judge });
+    expect(res.status).toBe("done");
+    expect(await resultCount(id)).toBe(3);
+  });
 });

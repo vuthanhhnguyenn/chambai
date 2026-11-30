@@ -43,6 +43,8 @@ type SubmissionRow = {
 type TestRow = { id: string; ord: number; input: string; expected_output: string; is_sample: boolean };
 
 const GRADABLE = ['queued', 'system_error', 'judging'];
+/** A `judging` row older than this is considered abandoned (route maxDuration is 60 s). */
+const JUDGING_STALE_SECONDS = 120;
 
 async function setStatus(id: string, patch: Record<string, unknown>): Promise<void> {
   const { error } = await createAdminSupabase().from('submissions').update(patch).eq('id', id);
@@ -84,6 +86,31 @@ async function loadTestViews(sub: SubmissionRow): Promise<TestView[]> {
     .sort((a, b) => a.ord - b.ord);
 }
 
+async function stateOf(sub: SubmissionRow): Promise<GradeResult> {
+  // 'judging' is reported as queued: the result is not available yet.
+  const status = (sub.status === 'judging' ? 'queued' : sub.status) as GradeResult['status'];
+  const done = status === 'done' || status === 'compile_error';
+  return {
+    status,
+    passed: sub.passed_count,
+    total: sub.total_count,
+    tests: status === 'done' ? await loadTestViews(sub) : [],
+    ...(done && sub.compile_output ? { compileOutput: sub.compile_output } : {}),
+  };
+}
+
+async function currentState(id: string): Promise<GradeResult> {
+  const { data, error } = await createAdminSupabase()
+    .from('submissions')
+    .select(
+      'id, student_id, problem_id, assignment_id, language, source_code, status, passed_count, total_count, created_at, compile_output',
+    )
+    .eq('id', id)
+    .single<SubmissionRow>();
+  if (error) throw new Error(`load submission failed: ${error.message}`);
+  return stateOf(data);
+}
+
 export async function gradeSubmission(
   id: string,
   deps: { judge?: Judge } = {},
@@ -99,17 +126,7 @@ export async function gradeSubmission(
   if (sErr) throw new Error(`load submission failed: ${sErr.message}`);
   if (!sub) throw new Error(`submission ${id} not found`);
 
-  if (!GRADABLE.includes(sub.status)) {
-    const status = sub.status as GradeResult['status'];
-    const done = status === 'done' || status === 'compile_error';
-    return {
-      status,
-      passed: sub.passed_count,
-      total: sub.total_count,
-      tests: status === 'done' ? await loadTestViews(sub) : [],
-      ...(done && sub.compile_output ? { compileOutput: sub.compile_output } : {}),
-    };
-  }
+  if (!GRADABLE.includes(sub.status)) return stateOf(sub);
 
   const [{ data: tests, error: tErr }, { data: problem, error: pErr }] = await Promise.all([
     db
@@ -131,21 +148,21 @@ export async function gradeSubmission(
     return { status: 'queued', passed: 0, total: n, tests: [], message: QUOTA_QUEUED_MESSAGE };
   }
 
-  // Claim: only one grader may move the submission to judging (it may have been superseded meanwhile).
-  const { data: claimed, error: claimErr } = await db
-    .from('submissions')
-    .update({ status: 'judging', total_count: n, passed_count: 0, compile_output: null })
-    .eq('id', id)
-    .in('status', GRADABLE)
-    .select('id');
+  // Atomic claim (RPC): queued/system_error always, judging only when the earlier grader is stale.
+  const { data: claimed, error: claimErr } = await db.rpc('claim_submission', {
+    p_id: id,
+    p_total: n,
+    p_stale_seconds: JUDGING_STALE_SECONDS,
+  });
   if (claimErr) {
     await refundQuota(n);
     throw new Error(`claim submission failed: ${claimErr.message}`);
   }
-  if (!claimed || claimed.length === 0) {
+  if (claimed !== true) {
+    // Lost the race (another grader is running, or it was superseded): give the quota back and
+    // report the current state; nothing is graded here.
     await refundQuota(n);
-    // Lost the race (e.g. superseded meanwhile): report the current state, nothing is graded.
-    return gradeSubmission(id, deps);
+    return currentState(id);
   }
   await clearResults(id);
 
@@ -191,7 +208,7 @@ export async function gradeSubmission(
     if (r.status === 'compile_error' || (used === 1 && isPythonSyntaxError(r))) {
       await refundQuota(n - used);
       await clearResults(id);
-      const compileOutput = truncate(r.compileOutput ?? r.stderr ?? '', COMPILE_OUTPUT_MAX);
+      const compileOutput = truncate(r.compileOutput || r.stderr || '', COMPILE_OUTPUT_MAX);
       await setStatus(id, {
         status: 'compile_error',
         passed_count: 0,
