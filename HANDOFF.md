@@ -16,7 +16,7 @@ Next.js 16 (App Router, `proxy.ts` thay middleware), TypeScript, Tailwind, shadc
 ## Tiến độ
 - Task 1-7 XONG và đã commit: scaffold; schema/RLS/quota (migration 0001-0003); auth; hàm chấm thuần; judge adapter + quota; nộp/chấm/chạy thử (migration 0004 compile_output, 0005 create_submission có advisory lock, 0006 claim_submission nguyên tử); cron `/api/judge-queued`.
 - Task 8-10 XONG (commit 9b7437a, f65b270, 791cbba; chỉ chạy typecheck).
-- Task 11-14 (admin: học sinh, soạn bài, giao BTVN, theo dõi/chấm lại/câu phụ huynh): đã giao 1 agent gộp lúc 10:27, có thể đang dở hoặc xong. Kiểm tra `git log` (tìm commit 'feat(admin)...') và `.superpowers/sdd/2026-11-30-web-cham-bai/task-11-14-report.md`. Nếu thiếu task nào thì làm tiếp theo brief `task-N-brief.md`.
+- Task 11-14 XONG (9dbb397, b68e860, 1f68e87, d1f6420; chỉ chạy typecheck, chưa review).
 - Task 15 CHƯA LÀM: README/triển khai (xem mục 'Việc còn lại').
 - Brief mỗi task tạo bằng: `bash <SDD skill>/scripts/task-brief <plan> N`, hoặc đọc thẳng mục "Task N" trong plan.
 
