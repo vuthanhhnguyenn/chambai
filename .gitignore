@@ -46,3 +46,4 @@ next-env.d.ts
 .env.test
 .env.production.local
 !.env.example
+tests/e2e/.state.json
