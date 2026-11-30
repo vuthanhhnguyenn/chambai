@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { Toaster } from "@/components/ui/sonner";
+import { StudentNav } from "@/components/StudentNav";
 import { Button } from "@/components/ui/button";
+import { Toaster } from "@/components/ui/sonner";
 import { requireStudent } from "@/lib/auth";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { logout } from "./actions";
@@ -15,7 +16,7 @@ async function classTitle(): Promise<string> {
     .limit(1)
     .maybeSingle();
   const name = data?.display_name?.trim().split(/\s+/).pop();
-  return name ? `Lớp code của thầy ${name}` : "Lớp code";
+  return name ? `Lớp thầy ${name}` : "Lớp học";
 }
 
 export default async function StudentLayout({ children }: { children: React.ReactNode }) {
@@ -29,14 +30,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
           <Link href="/" className="text-xl font-bold text-primary">
             {title}
           </Link>
-          <nav className="flex flex-1 items-center gap-2 text-base">
-            <Button asChild variant="ghost" className="rounded-full text-base">
-              <Link href="/">Bài tập</Link>
-            </Button>
-            <Button asChild variant="ghost" className="rounded-full text-base">
-              <Link href="/lich-su">Lịch sử</Link>
-            </Button>
-          </nav>
+          <StudentNav />
           <form action={logout}>
             <Button type="submit" variant="outline" className="rounded-full text-base">
               Thoát

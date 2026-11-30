@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PROTECTED = /^\/(bai|lich-su|admin)(\/|$)|^\/$/;
+const PROTECTED = /^\/(bai|ly|lich-su|admin)(\/|$)|^\/$/;
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

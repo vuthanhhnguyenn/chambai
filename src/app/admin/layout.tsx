@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdminNav } from "@/components/AdminNav";
 import { Toaster } from "@/components/ui/sonner";
 import { Button } from "@/components/ui/button";
 import { QuotaBadge } from "@/components/QuotaBadge";
@@ -7,12 +8,6 @@ import { getQuotaStatus } from "@/lib/judge/quota";
 import { logout } from "../(hoc-sinh)/actions";
 
 export const dynamic = "force-dynamic";
-
-const NAV = [
-  { href: "/admin/bai-tap", label: "Bài tập" },
-  { href: "/admin/giao-bai", label: "Giao bài" },
-  { href: "/admin/hoc-sinh", label: "Học sinh" },
-];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requireTeacher();
@@ -34,13 +29,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </div>
       </header>
       <div className="flex flex-1">
-        <nav className="w-44 shrink-0 space-y-1 border-r bg-card p-3">
-          {NAV.map((n) => (
-            <Button key={n.href} asChild variant="ghost" className="w-full justify-start">
-              <Link href={n.href}>{n.label}</Link>
-            </Button>
-          ))}
-        </nav>
+        <AdminNav />
         <main className="min-w-0 flex-1 p-6">{children}</main>
       </div>
       <Toaster richColors position="top-center" />
