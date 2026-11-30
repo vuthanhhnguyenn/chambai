@@ -66,3 +66,60 @@ export async function resetDb(): Promise<void> {
     if (u.email?.endsWith(`@${EMAIL_DOMAIN}`)) await admin.auth.admin.deleteUser(u.id);
   }
 }
+
+/** Problem with the given tests (ord from 1). Output equals input so FakeJudge passes by default. */
+export async function createProblem(
+  tests: { input: string; expected?: string; isSample?: boolean }[],
+  opts: { languages?: string[] } = {},
+): Promise<{ id: string; testIds: string[] }> {
+  const admin = adminClient();
+  const { data: p, error } = await admin
+    .from("problems")
+    .insert({ title: "P", languages: opts.languages ?? ["cpp", "python"] })
+    .select("id")
+    .single();
+  if (error || !p) throw new Error(`createProblem failed: ${error?.message}`);
+  const testIds: string[] = [];
+  for (const [i, t] of tests.entries()) {
+    const { data, error: tErr } = await admin
+      .from("test_cases")
+      .insert({
+        problem_id: p.id,
+        ord: i + 1,
+        input: t.input,
+        expected_output: t.expected ?? t.input,
+        is_sample: t.isSample ?? false,
+      })
+      .select("id")
+      .single();
+    if (tErr || !data) throw new Error(`createTest failed: ${tErr?.message}`);
+    testIds.push(data.id);
+  }
+  return { id: p.id, testIds };
+}
+
+/** Assignment containing the problem, given to the listed students. */
+export async function createAssignment(
+  problemId: string,
+  studentIds: string[],
+  dueAt: string | null = null,
+): Promise<string> {
+  const admin = adminClient();
+  const { data, error } = await admin
+    .from("assignments")
+    .insert({ title: "A", due_at: dueAt })
+    .select("id")
+    .single();
+  if (error || !data) throw new Error(`createAssignment failed: ${error?.message}`);
+  const { error: e1 } = await admin
+    .from("assignment_problems")
+    .insert({ assignment_id: data.id, problem_id: problemId, ord: 1 });
+  if (e1) throw new Error(e1.message);
+  if (studentIds.length > 0) {
+    const { error: e2 } = await admin
+      .from("assignment_students")
+      .insert(studentIds.map((student_id) => ({ assignment_id: data.id, student_id })));
+    if (e2) throw new Error(e2.message);
+  }
+  return data.id;
+}
