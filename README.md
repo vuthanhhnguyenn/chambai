@@ -84,6 +84,15 @@ Môi trường phát triển không có Docker và không có khóa RapidAPI, n�
 
 Giao diện `Judge` nằm ở `src/lib/judge/types.ts`; `getJudge()` trong `src/lib/judge/index.ts` chọn adapter theo `JUDGE_PROVIDER`. Để thêm máy chấm khác: viết adapter cài đặt `Judge` (xem `judge0.ts` và `fake.ts`), thêm một nhánh cho tên provider mới trong `getJudge()`, rồi đặt `JUDGE_PROVIDER` tương ứng. Nhớ khớp cấu hình quota (`JUDGE_DAILY_LIMIT`) với giới hạn của nhà cung cấp mới.
 
+## Học Lý: hiện đáp án và cảnh báo
+
+- Giáo viên chọn chế độ hiện đáp án cho từng bài giao; logic duy nhất ở `shouldReveal` (`src/lib/physics/grade.ts`).
+- Trình duyệt gửi tín hiệu làm bài (thời gian nhìn câu, rời trang, dán chữ, số lần sửa); server tính mức nghi ngờ bằng `assessSignals` (`src/lib/physics/signals.ts`, ngưỡng ở `SIGNAL_THRESHOLDS`). Chỉ giáo viên thấy, không tự trừ điểm, học sinh không thấy gì.
+- Rủi ro: học sinh dùng AI trên thiết bị khác thì chỉ còn tín hiệu thời gian, độ tin thấp.
+- Dữ liệu do trình duyệt gửi, có thể bị giả. Server chỉ dùng để gợi ý, không phạt tự động.
+- Trên điện thoại, thông báo bật lên có thể làm mất focus ngắn. Đã bỏ qua lần rời dưới 3 giây, và có thể tăng ngưỡng trong `SIGNAL_THRESHOLDS` nếu nhiều cảnh báo nhầm.
+- Học sinh không đọc được cột `signals/flags/suspicion` (migration 0010 thu hồi quyền select cả bảng rồi cấp lại theo cột). Cột mới của `physics_submissions` cần được cấp select riêng nếu phía học sinh phải đọc.
+
 ## Hạn chế đã biết (để sau)
 
 - Stdin lớn hơn 64KB báo nhầm câu "Code dài quá rồi".

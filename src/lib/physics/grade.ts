@@ -116,3 +116,57 @@ export function buildPhysicsParentSummary(i: {
   const timing = i.bestWasLate ? ' Làm xong sau hạn.' : ' Nộp đúng hạn.';
   return `${i.assignmentTitle}: ${status}.${timing}`;
 }
+
+export type RevealMode = 'after_submit' | 'after_due' | 'after_attempts' | 'never';
+
+export const REVEAL_MODES: RevealMode[] = ['after_submit', 'after_attempts', 'after_due', 'never'];
+
+export const REVEAL_MODE_LABELS: Record<RevealMode, string> = {
+  after_submit: 'Hiện ngay sau mỗi lần nộp',
+  after_attempts: 'Khi hết lượt hoặc làm đúng hết',
+  after_due: 'Sau hạn nộp',
+  never: 'Không hiện, thầy chữa trên lớp',
+};
+
+export function shouldReveal(
+  mode: RevealMode,
+  i: {
+    correctCount: number;
+    totalCount: number;
+    attemptsUsed: number;
+    maxAttempts: number | null;
+    dueAt: Date | null;
+    now: Date;
+  },
+): boolean {
+  const byAttempts =
+    (i.totalCount > 0 && i.correctCount === i.totalCount) ||
+    (i.maxAttempts !== null && i.attemptsUsed >= i.maxAttempts);
+  switch (mode) {
+    case 'after_submit':
+      return true;
+    case 'never':
+      return false;
+    case 'after_due':
+      return i.dueAt === null ? byAttempts : i.now.getTime() >= i.dueAt.getTime();
+    case 'after_attempts':
+    default:
+      return byAttempts;
+  }
+}
+
+export function revealHint(mode: RevealMode, hasDue: boolean): string {
+  switch (mode) {
+    case 'never':
+      return 'Thầy sẽ chữa trên lớp.';
+    case 'after_due':
+      return hasDue
+        ? 'Đáp án sẽ hiện khi qua hạn nộp.'
+        : 'Đáp án sẽ hiện khi em hết lượt làm hoặc làm đúng hết.';
+    case 'after_submit':
+      return 'Đáp án sẽ hiện sau khi em nộp bài.';
+    case 'after_attempts':
+    default:
+      return 'Đáp án sẽ hiện khi em hết lượt làm hoặc làm đúng hết.';
+  }
+}

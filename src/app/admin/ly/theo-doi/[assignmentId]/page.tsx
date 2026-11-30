@@ -10,7 +10,7 @@ import {
 } from "@/lib/physics/grade";
 import { isLate } from "@/lib/summary";
 import { createAdminSupabase } from "@/lib/supabase/admin";
-import { PhysicsTrackingGrid, type PhysicsTrackingRow } from "./PhysicsTrackingGrid";
+import { PhysicsTrackingGrid, type PhysicsSignalView, type PhysicsTrackingRow } from "./PhysicsTrackingGrid";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +43,7 @@ export default async function PhysicsTrackingPage({
       .eq("assignment_id", assignmentId),
     db
       .from("physics_submissions")
-      .select("id, student_id, answers, results, correct_count, total_count, created_at")
+      .select("id, student_id, answers, results, correct_count, total_count, created_at, signals, flags, suspicion")
       .eq("assignment_id", assignmentId)
       .order("created_at", { ascending: false }),
   ]);
@@ -70,7 +70,9 @@ export default async function PhysicsTrackingPage({
     const best = bestPhysicsSubmission(mine);
     const bestWasLate = best ? isLate(best.created_at, due) : false;
 
+    const suspicion = mine.reduce((m, s) => Math.max(m, s.suspicion ?? 0), 0);
     return {
+      suspicion,
       studentId: st.id,
       name: st.name,
       username: st.username,
@@ -86,6 +88,9 @@ export default async function PhysicsTrackingPage({
         late: isLate(s.created_at, due),
         answers: (s.answers ?? {}) as Record<string, string>,
         results: (s.results ?? {}) as Record<string, boolean>,
+        suspicion: s.suspicion ?? 0,
+        flags: (Array.isArray(s.flags) ? s.flags : []) as { questionId?: string; code: string; detail: string }[],
+        signalQuestions: ((s.signals as { questions?: Record<string, PhysicsSignalView> } | null)?.questions ?? {}),
       })),
       summary: buildPhysicsParentSummary({
         assignmentTitle: assignment.title,

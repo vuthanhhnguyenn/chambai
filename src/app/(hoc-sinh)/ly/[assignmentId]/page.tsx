@@ -4,7 +4,7 @@ import { z } from "zod";
 import { Markdown } from "@/components/Markdown";
 import { requireStudent } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
-import type { PhysicsOption, PhysicsQuestionKind } from "@/lib/physics/grade";
+import { shouldReveal, type PhysicsOption, type PhysicsQuestionKind, type RevealMode } from "@/lib/physics/grade";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { PhysicsQuizPlayer, type StudentPhysicsQuestion } from "./PhysicsQuizPlayer";
@@ -24,7 +24,7 @@ export default async function PhysicsAssignmentPage({
   // RLS kiểm tra học sinh có được giao bài này không
   const { data: assignment } = await supabase
     .from("physics_assignments")
-    .select("id, title, quiz_id, due_at, max_attempts, physics_quizzes(title, description_md)")
+    .select("id, title, quiz_id, due_at, max_attempts, reveal_mode, physics_quizzes(title, description_md)")
     .eq("id", assignmentId)
     .maybeSingle();
   if (!assignment) notFound();
@@ -64,6 +64,33 @@ export default async function PhysicsAssignmentPage({
     subs && subs.length > 0 ? subs.reduce((m, s) => Math.max(m, s.correct_count), 0) : null;
   const attemptsUsed = subs ? subs.length : 0;
 
+  // Đáp án chỉ được gửi xuống client khi server xác nhận được phép hiện.
+  const revealMode = (assignment.reveal_mode ?? "after_attempts") as RevealMode;
+  const revealed =
+    attemptsUsed > 0 &&
+    shouldReveal(revealMode, {
+      correctCount: bestCorrect ?? 0,
+      totalCount: studentQuestions.length,
+      attemptsUsed,
+      maxAttempts: assignment.max_attempts,
+      dueAt: assignment.due_at ? new Date(assignment.due_at) : null,
+      now: new Date(),
+    });
+  let initialReveal: { correctAnswers: Record<string, string>; explanations: Record<string, string> } | null = null;
+  if (revealed) {
+    const { data: answerRows } = await db
+      .from("physics_questions")
+      .select("id, correct_answer, explanation_md")
+      .eq("quiz_id", assignment.quiz_id);
+    const correctAnswers: Record<string, string> = {};
+    const explanations: Record<string, string> = {};
+    for (const r of answerRows ?? []) {
+      correctAnswers[r.id] = r.correct_answer;
+      if (r.explanation_md) explanations[r.id] = r.explanation_md;
+    }
+    initialReveal = { correctAnswers, explanations };
+  }
+
   return (
     <div className="space-y-6">
       <div className="space-y-2">
@@ -89,6 +116,9 @@ export default async function PhysicsAssignmentPage({
         bestCorrect={bestCorrect}
         attemptsUsed={attemptsUsed}
         maxAttempts={assignment.max_attempts}
+        revealMode={revealMode}
+        hasDue={Boolean(assignment.due_at)}
+        initialReveal={initialReveal}
       />
     </div>
   );

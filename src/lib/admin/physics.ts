@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { createAdminSupabase } from "@/lib/supabase/admin";
-import type { PhysicsOption, PhysicsQuestionKind } from "@/lib/physics/grade";
+import { REVEAL_MODES, type PhysicsOption, type PhysicsQuestionKind, type RevealMode } from "@/lib/physics/grade";
 
 export const physicsQuestionSchema = z.object({
   id: z.string().optional(),
@@ -19,6 +19,7 @@ export const physicsQuestionSchema = z.object({
     .default([]),
   correct_answer: z.string().trim().min(1, "Cần nhập đáp án đúng"),
   explanation_md: z.string().optional().default(""),
+  min_seconds: z.number().int().min(1).max(600).nullable().optional().default(null),
 });
 
 export const physicsQuizInputSchema = z.object({
@@ -66,6 +67,7 @@ export async function savePhysicsQuiz(id: string | null, raw: PhysicsQuizInput):
     options: q.kind === "mcq" ? q.options : [],
     correct_answer: q.correct_answer,
     explanation_md: q.explanation_md ?? "",
+    min_seconds: q.min_seconds ?? null,
   }));
 
   const { error: qErr } = await db.from("physics_questions").insert(rows);
@@ -114,7 +116,7 @@ export async function getPhysicsQuizForEdit(id: string): Promise<PhysicsQuizInpu
 
   const { data: questions, error: qErr } = await db
     .from("physics_questions")
-    .select("id, kind, prompt_md, note_md, image_url, options, correct_answer, explanation_md")
+    .select("id, kind, prompt_md, note_md, image_url, options, correct_answer, explanation_md, min_seconds")
     .eq("quiz_id", id)
     .order("ord");
   if (qErr) throw new Error(`load physics_questions failed: ${qErr.message}`);
@@ -131,6 +133,7 @@ export async function getPhysicsQuizForEdit(id: string): Promise<PhysicsQuizInpu
       options: (Array.isArray(q.options) ? q.options : []) as PhysicsOption[],
       correct_answer: q.correct_answer,
       explanation_md: q.explanation_md ?? "",
+      min_seconds: q.min_seconds ?? null,
     })),
   };
 }
@@ -145,6 +148,7 @@ export const physicsAssignmentInputSchema = z.object({
   quizId: z.uuid(),
   dueAt: z.iso.datetime({ offset: true }),
   maxAttempts: z.number().int().min(1).nullable().optional().default(null),
+  revealMode: z.enum(REVEAL_MODES as [RevealMode, ...RevealMode[]]).default("after_attempts"),
   studentIds: z.array(z.uuid()).min(1),
 });
 
@@ -162,6 +166,7 @@ export async function savePhysicsAssignment(
     quiz_id: input.quizId,
     due_at: new Date(input.dueAt).toISOString(),
     max_attempts: input.maxAttempts ?? null,
+    reveal_mode: input.revealMode,
   };
 
   let assignmentId = id;
@@ -231,7 +236,7 @@ export async function getPhysicsAssignmentForEdit(id: string): Promise<PhysicsAs
   const [{ data: a, error }, { data: ss, error: sErr }] = await Promise.all([
     db
       .from("physics_assignments")
-      .select("id, title, quiz_id, due_at, max_attempts")
+      .select("id, title, quiz_id, due_at, max_attempts, reveal_mode")
       .eq("id", id)
       .maybeSingle(),
     db
@@ -248,6 +253,7 @@ export async function getPhysicsAssignmentForEdit(id: string): Promise<PhysicsAs
     quizId: a.quiz_id,
     dueAt: a.due_at ?? new Date().toISOString(),
     maxAttempts: a.max_attempts ?? null,
+    revealMode: (a.reveal_mode ?? "after_attempts") as RevealMode,
     studentIds: (ss ?? []).map((s) => s.student_id),
   };
 }

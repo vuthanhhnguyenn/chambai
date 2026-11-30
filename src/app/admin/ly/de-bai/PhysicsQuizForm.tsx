@@ -29,6 +29,7 @@ function emptyQuestion(): PhysicsQuestionInput {
     options: DEFAULT_OPTIONS.map((o) => ({ ...o })),
     correct_answer: "A",
     explanation_md: "",
+    min_seconds: null,
   };
 }
 
@@ -341,6 +342,23 @@ export function PhysicsQuizForm({
                 />
               </div>
             )}
+
+            <div className="space-y-1">
+              <Label>Thời gian tối thiểu (giây), để trống = tự tính</Label>
+              <Input
+                type="number"
+                min={1}
+                max={600}
+                step={1}
+                value={q.min_seconds ?? ""}
+                onChange={(e) => {
+                  const v = e.target.value.trim();
+                  updateQuestion(idx, { min_seconds: v === "" ? null : Math.min(600, Math.max(1, Math.round(Number(v)) || 1)) });
+                }}
+                placeholder="Tự tính"
+                className="max-w-40"
+              />
+            </div>
 
             <div className="space-y-1">
               <Label>Lời giải chi tiết (tùy chọn, hiện cho học sinh sau khi nộp)</Label>

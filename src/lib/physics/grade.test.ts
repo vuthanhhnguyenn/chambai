@@ -3,6 +3,7 @@ import {
   bestPhysicsSubmission,
   buildPhysicsParentSummary,
   computePhysicsProgress,
+  shouldReveal,
   gradePhysicsQuiz,
   isPhysicsAnswerCorrect,
   normalizeFillAnswer,
@@ -243,5 +244,43 @@ describe('computePhysicsProgress & parent summary', () => {
         bestWasLate: true,
       }),
     ).toBe('BTVN Lý 1: Đúng 3/5 câu. Làm xong sau hạn.');
+  });
+});
+
+describe('shouldReveal', () => {
+  const now = new Date('2026-12-01T10:00:00Z');
+  const before = new Date('2026-12-02T10:00:00Z');
+  const after = new Date('2026-11-30T10:00:00Z');
+  const base = { correctCount: 2, totalCount: 5, attemptsUsed: 1, maxAttempts: 3, dueAt: before, now };
+
+  it('after_submit luôn hiện', () => {
+    expect(shouldReveal('after_submit', base)).toBe(true);
+  });
+  it('never không bao giờ hiện, kể cả đúng hết', () => {
+    expect(shouldReveal('never', { ...base, correctCount: 5 })).toBe(false);
+    expect(shouldReveal('never', { ...base, dueAt: after })).toBe(false);
+  });
+  it('after_attempts: chưa đủ điều kiện thì ẩn', () => {
+    expect(shouldReveal('after_attempts', base)).toBe(false);
+  });
+  it('after_attempts: đúng hết thì hiện', () => {
+    expect(shouldReveal('after_attempts', { ...base, correctCount: 5 })).toBe(true);
+  });
+  it('after_attempts: hết lượt thì hiện', () => {
+    expect(shouldReveal('after_attempts', { ...base, attemptsUsed: 3 })).toBe(true);
+  });
+  it('after_attempts: maxAttempts null và chưa đúng hết thì ẩn', () => {
+    expect(shouldReveal('after_attempts', { ...base, maxAttempts: null, attemptsUsed: 50 })).toBe(false);
+  });
+  it('after_due: trước hạn ẩn dù đúng hết hoặc hết lượt', () => {
+    expect(shouldReveal('after_due', { ...base, correctCount: 5, attemptsUsed: 3 })).toBe(false);
+  });
+  it('after_due: sau hạn thì hiện', () => {
+    expect(shouldReveal('after_due', { ...base, dueAt: after })).toBe(true);
+  });
+  it('after_due: không có hạn thì như after_attempts', () => {
+    expect(shouldReveal('after_due', { ...base, dueAt: null })).toBe(false);
+    expect(shouldReveal('after_due', { ...base, dueAt: null, correctCount: 5 })).toBe(true);
+    expect(shouldReveal('after_due', { ...base, dueAt: null, attemptsUsed: 3 })).toBe(true);
   });
 });

@@ -7,8 +7,9 @@ import { Markdown } from "@/components/Markdown";
 import { Stars } from "@/components/Stars";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { PhysicsOption, PhysicsQuestionKind } from "@/lib/physics/grade";
+import { revealHint, type PhysicsOption, type PhysicsQuestionKind, type RevealMode } from "@/lib/physics/grade";
 import { cn } from "@/lib/utils";
+import { useAnswerSignals } from "./useAnswerSignals";
 
 export type StudentPhysicsQuestion = {
   id: string;
@@ -24,6 +25,7 @@ type SubmitOutcome = {
   correctCount: number;
   totalCount: number;
   results: Record<string, boolean>;
+  revealed: boolean;
   correctAnswers: Record<string, string>;
   explanations: Record<string, string>;
 };
@@ -34,13 +36,20 @@ export function PhysicsQuizPlayer({
   bestCorrect: initialBestCorrect,
   attemptsUsed: initialAttemptsUsed,
   maxAttempts: initialMaxAttempts,
+  revealMode,
+  hasDue,
+  initialReveal,
 }: {
   assignmentId: string;
   questions: StudentPhysicsQuestion[];
   bestCorrect: number | null;
   attemptsUsed: number;
   maxAttempts: number | null;
+  revealMode: RevealMode;
+  hasDue: boolean;
+  initialReveal: { correctAnswers: Record<string, string>; explanations: Record<string, string> } | null;
 }) {
+  const signals = useAnswerSignals(questions.map((q) => q.id));
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [outcome, setOutcome] = useState<SubmitOutcome | null>(null);
@@ -53,6 +62,8 @@ export function PhysicsQuizPlayer({
 
   function setAnswer(questionId: string, value: string) {
     if (outcome || outOfAttempts) return;
+    const q = questions.find((x) => x.id === questionId);
+    if (q) signals.onAnswer(questionId, value, answers[questionId] ?? "", q.kind);
     setAnswers((cur) => ({ ...cur, [questionId]: value }));
   }
 
@@ -70,7 +81,7 @@ export function PhysicsQuizPlayer({
       const res = await fetch("/api/physics/submit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ assignmentId, answers }),
+        body: JSON.stringify({ assignmentId, answers, signals: signals.snapshot() }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -109,6 +120,7 @@ export function PhysicsQuizPlayer({
   function handleRetry() {
     if (outOfAttempts) return;
     setAnswers({});
+    signals.reset();
     setOutcome(null);
     setEncouragement("");
   }
@@ -190,10 +202,13 @@ export function PhysicsQuizPlayer({
             const graded = outcome !== null;
             const locked = graded || outOfAttempts;
             const isOk = graded ? outcome.results[q.id] === true : null;
+            const shown = graded ? (outcome.revealed ? outcome : null) : initialReveal;
+            const hint = graded && !outcome.revealed ? revealHint(revealMode, hasDue) : null;
 
             return (
               <div
                 key={q.id}
+                ref={signals.register(q.id)}
                 className={cn(
                   "space-y-4 rounded-3xl border bg-card p-6 shadow-sm",
                   graded && isOk && "border-emerald-300 bg-emerald-50/30",
@@ -247,7 +262,7 @@ export function PhysicsQuizPlayer({
                   <div className="grid gap-3 sm:grid-cols-2">
                     {q.options.map((opt) => {
                       const selected = val === opt.id;
-                      const isCorrectOpt = graded && outcome.correctAnswers[q.id] === opt.id;
+                      const isCorrectOpt = shown !== null && shown.correctAnswers[q.id] === opt.id;
                       return (
                         <div
                           key={opt.id}
@@ -271,7 +286,7 @@ export function PhysicsQuizPlayer({
                             !locked && selected && "border-primary bg-primary/5 ring-2 ring-primary/20",
                             !locked && !selected && "hover:border-primary/50 hover:bg-muted/40",
                             graded && isCorrectOpt && "border-emerald-500 bg-emerald-50",
-                            graded && selected && !isCorrectOpt && "border-red-500 bg-red-50",
+                            graded && shown !== null && selected && !isCorrectOpt && "border-red-500 bg-red-50",
                           )}
                         >
                           <span
@@ -299,24 +314,27 @@ export function PhysicsQuizPlayer({
                       value={val}
                       disabled={locked}
                       onChange={(e) => setAnswer(q.id, e.target.value)}
+                      onPaste={() => signals.onPaste(q.id)}
                       placeholder={
                         outOfAttempts && !graded ? "Đã hết lượt làm bài" : "Nhập đáp án của em..."
                       }
                       className="max-w-md rounded-xl text-base"
                     />
-                    {graded && !isOk ? (
+                    {shown && !(graded && isOk) && shown.correctAnswers[q.id] ? (
                       <p className="text-sm font-medium text-emerald-700">
                         Đáp án đúng:{" "}
-                        <span className="font-bold">{outcome.correctAnswers[q.id]}</span>
+                        <span className="font-bold">{shown.correctAnswers[q.id]}</span>
                       </p>
                     ) : null}
                   </div>
                 )}
 
-                {graded && outcome.explanations[q.id] ? (
+                {hint ? <p className="text-sm text-muted-foreground">{hint}</p> : null}
+
+                {shown?.explanations[q.id] ? (
                   <div className="rounded-2xl border bg-muted/40 p-4 text-base [&_.katex-display]:overflow-x-auto [&_.katex-display]:py-1">
                     <p className="mb-1 text-xs font-bold text-muted-foreground uppercase">Lời giải</p>
-                    <Markdown>{outcome.explanations[q.id]}</Markdown>
+                    <Markdown>{shown.explanations[q.id]}</Markdown>
                   </div>
                 ) : null}
               </div>

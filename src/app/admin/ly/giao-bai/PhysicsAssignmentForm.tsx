@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { REVEAL_MODES, REVEAL_MODE_LABELS, type RevealMode } from "@/lib/physics/grade";
 import { savePhysicsAssignmentAction } from "../actions";
 
 function vnLocalToIso(local: string): string {
@@ -20,7 +21,7 @@ export function PhysicsAssignmentForm({
   students,
 }: {
   assignmentId: string | null;
-  initial: { title: string; quizId: string; dueLocal: string; maxAttempts: number | null; studentIds: string[] } | null;
+  initial: { title: string; quizId: string; dueLocal: string; maxAttempts: number | null; revealMode: RevealMode; studentIds: string[] } | null;
   quizzes: { id: string; title: string; questionCount: number }[];
   students: { id: string; name: string }[];
 }) {
@@ -32,6 +33,7 @@ export function PhysicsAssignmentForm({
   const [maxAttemptsStr, setMaxAttemptsStr] = useState(
     initial?.maxAttempts != null ? String(initial.maxAttempts) : "",
   );
+  const [revealMode, setRevealMode] = useState<RevealMode>(initial?.revealMode ?? "after_attempts");
   const [studentIds, setStudentIds] = useState<string[]>(initial?.studentIds ?? []);
 
   function toggleStudent(id: string, on: boolean) {
@@ -63,6 +65,7 @@ export function PhysicsAssignmentForm({
         quizId,
         dueAt: vnLocalToIso(dueLocal),
         maxAttempts: parsedMax,
+        revealMode,
         studentIds,
       });
       if ("error" in res) {
@@ -122,6 +125,22 @@ export function PhysicsAssignmentForm({
           onChange={(e) => setMaxAttemptsStr(e.target.value)}
           placeholder="Không giới hạn (ví dụ: 1 hoặc 3)"
         />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="pa-reveal">Khi nào học sinh thấy đáp án và lời giải</Label>
+        <select
+          id="pa-reveal"
+          value={revealMode}
+          onChange={(e) => setRevealMode(e.target.value as RevealMode)}
+          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+        >
+          {REVEAL_MODES.map((m) => (
+            <option key={m} value={m}>
+              {REVEAL_MODE_LABELS[m]}
+            </option>
+          ))}
+        </select>
       </div>
 
       <div className="space-y-2">

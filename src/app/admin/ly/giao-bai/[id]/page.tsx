@@ -40,6 +40,7 @@ export default async function EditPhysicsAssignmentPage({
           quizId: assignment.quizId,
           dueLocal: isoToVnLocal(assignment.dueAt),
           maxAttempts: assignment.maxAttempts ?? null,
+          revealMode: assignment.revealMode,
           studentIds: assignment.studentIds,
         }}
         quizzes={quizzes.map((q) => ({ id: q.id, title: q.title, questionCount: q.questionCount }))}
