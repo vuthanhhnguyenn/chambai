@@ -13,9 +13,9 @@ export default async function globalSetup(): Promise<void> {
     { auth: { persistSession: false, autoRefreshToken: false } },
   );
   const domain = process.env.STUDENT_EMAIL_DOMAIN || "hocsinh.local";
-  const must = <T>(r: { data: T | null; error: { message: string } | null }, what: string): T => {
-    if (r.error || r.data === null) throw new Error(`e2e setup: ${what}: ${r.error?.message}`);
-    return r.data;
+  const must = <T>(r: { data: T; error: { message: string } | null }, what: string): NonNullable<T> => {
+    if (r.error || r.data == null) throw new Error(`e2e setup: ${what}: ${r.error?.message}`);
+    return r.data as NonNullable<T>;
   };
 
   // Dọn lần chạy trước (xóa user kéo theo profile và bài nộp).

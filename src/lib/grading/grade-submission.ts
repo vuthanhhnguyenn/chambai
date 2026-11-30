@@ -1,4 +1,5 @@
 import 'server-only';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { createAdminSupabase } from '@/lib/supabase/admin';
 import { getJudge, QuotaExceededError, type Judge, type Language } from '@/lib/judge';
 import { markQuotaExhausted, refundQuota, reserveQuota } from '@/lib/judge/quota';
@@ -57,8 +58,10 @@ async function clearResults(id: string): Promise<void> {
 }
 
 /** Results of an already-judged submission, as TestViews (sample tests carry input/expected/actual). */
-async function loadTestViews(sub: SubmissionRow): Promise<TestView[]> {
-  const db = createAdminSupabase();
+async function loadTestViews(
+  sub: SubmissionRow,
+  db: SupabaseClient = createAdminSupabase(),
+): Promise<TestView[]> {
   const { data, error } = await db
     .from('submission_results')
     .select('verdict, time_ms, actual_output, test_cases(ord, input, expected_output, is_sample)')
@@ -302,6 +305,7 @@ async function message(
   passed: number,
   total: number,
   attempt: number,
+  rand?: () => number,
 ): Promise<string> {
   let late = false;
   if (sub.assignment_id) {
@@ -312,5 +316,76 @@ async function message(
       .maybeSingle();
     late = !!data?.due_at && new Date(sub.created_at).getTime() > new Date(data.due_at).getTime();
   }
-  return pickEncouragement(outcome, { passed, total, attempt, late });
+  return pickEncouragement(outcome, { passed, total, attempt, late }, rand);
+}
+
+/**
+ * Dựng lại GradeResult của một lần nộp từ DB (trang lịch sử). `client` phải đọc được test_cases và
+ * submission_results (service role): trang gọi phải tự kiểm tra quyền xem lần nộp trước.
+ * Câu khích lệ chọn bằng `() => 0` nên luôn là cùng một câu.
+ */
+export async function loadGradeResult(
+  submissionId: string,
+  client: SupabaseClient = createAdminSupabase(),
+): Promise<GradeResult> {
+  const { data: sub, error } = await client
+    .from('submissions')
+    .select(
+      'id, student_id, problem_id, assignment_id, language, source_code, status, passed_count, total_count, created_at, compile_output',
+    )
+    .eq('id', submissionId)
+    .maybeSingle<SubmissionRow>();
+  if (error) throw new Error(`load submission failed: ${error.message}`);
+  if (!sub) throw new Error(`submission ${submissionId} not found`);
+
+  const base = { passed: sub.passed_count, total: sub.total_count };
+  switch (sub.status) {
+    case 'queued':
+    case 'judging':
+      return { status: 'queued', ...base, tests: [], message: QUOTA_QUEUED_MESSAGE };
+    case 'system_error':
+      return { status: 'system_error', ...base, tests: [], message: SYSTEM_ERROR_MESSAGE };
+    case 'superseded':
+      return { status: 'superseded', ...base, tests: [] };
+  }
+
+  // Số lần nộp đã chấm của bài này tính đến lần nộp đang xem.
+  let q = client
+    .from('submissions')
+    .select('id', { count: 'exact', head: true })
+    .eq('student_id', sub.student_id)
+    .eq('problem_id', sub.problem_id)
+    .in('status', ['done', 'compile_error'])
+    .lte('created_at', sub.created_at);
+  q = sub.assignment_id === null ? q.is('assignment_id', null) : q.eq('assignment_id', sub.assignment_id);
+  const { count, error: cErr } = await q;
+  if (cErr) throw new Error(`count attempts failed: ${cErr.message}`);
+  const attempt = Math.max(1, count ?? 1);
+
+  if (sub.status === 'compile_error') {
+    const outcome = submissionOutcome({ status: 'compile_error', verdicts: [], attemptNumber: attempt });
+    return {
+      status: 'compile_error',
+      ...base,
+      tests: [],
+      ...(sub.compile_output ? { compileOutput: sub.compile_output } : {}),
+      outcome,
+      message: await message(sub, outcome, sub.passed_count, sub.total_count, attempt, () => 0),
+    };
+  }
+
+  const tests = await loadTestViews(sub, client);
+  if (tests.length === 0) return { status: 'done', ...base, tests };
+  const outcome = submissionOutcome({
+    status: 'done',
+    verdicts: tests.map((t) => t.verdict),
+    attemptNumber: attempt,
+  });
+  return {
+    status: 'done',
+    ...base,
+    tests,
+    outcome,
+    message: await message(sub, outcome, sub.passed_count, sub.total_count, attempt, () => 0),
+  };
 }
