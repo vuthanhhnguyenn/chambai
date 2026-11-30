@@ -9,7 +9,7 @@ export type Profile = {
   is_active: boolean;
 };
 
-const USERNAME_RE = /^[a-z0-9_.-]{3,30}$/;
+const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
 
 export function isValidUsername(u: string): boolean {
   return USERNAME_RE.test(u);

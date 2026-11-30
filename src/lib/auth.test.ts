@@ -11,6 +11,11 @@ describe("auth helpers", () => {
     expect(isValidUsername("mi")).toBe(false);
     expect(isValidUsername("minh 07")).toBe(false);
     expect(isValidUsername("Minh")).toBe(false);
+    expect(isValidUsername("abc")).toBe(true);
+    expect(isValidUsername("a".repeat(20))).toBe(true);
+    expect(isValidUsername("a".repeat(21))).toBe(false);
+    expect(isValidUsername("minh.07")).toBe(false);
+    expect(isValidUsername("minh-07")).toBe(false);
   });
 
   it("isResponse narrows Response objects", () => {

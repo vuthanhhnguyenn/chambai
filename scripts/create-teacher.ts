@@ -5,7 +5,7 @@
  */
 import { createClient } from "@supabase/supabase-js";
 
-const USERNAME_RE = /^[a-z0-9_.-]{3,30}$/;
+const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
 
 async function main() {
   const [rawUsername, password, displayName] = process.argv.slice(2);
@@ -15,7 +15,7 @@ async function main() {
   }
   const username = rawUsername.toLowerCase();
   if (!USERNAME_RE.test(username)) {
-    console.error("Tên đăng nhập chỉ gồm chữ thường, số, _ . - (3-30 ký tự).");
+    console.error("Tên đăng nhập chỉ gồm chữ thường, số, dấu _ (3-20 ký tự).");
     process.exit(1);
   }
 
