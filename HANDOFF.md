@@ -17,7 +17,7 @@ Next.js 16 (App Router, `proxy.ts` thay middleware), TypeScript, Tailwind, shadc
 - Task 1-7 XONG và đã commit: scaffold; schema/RLS/quota (migration 0001-0003); auth; hàm chấm thuần; judge adapter + quota; nộp/chấm/chạy thử (migration 0004 compile_output, 0005 create_submission có advisory lock, 0006 claim_submission nguyên tử); cron `/api/judge-queued`.
 - Task 8-10 XONG (commit 9b7437a, f65b270, 791cbba; chỉ chạy typecheck).
 - Task 11-14 XONG (9dbb397, b68e860, 1f68e87, d1f6420; chỉ chạy typecheck, chưa review).
-- Task 15 CHƯA LÀM: README/triển khai (xem mục 'Việc còn lại').
+- Task 15 XONG (README, 5ee86c6). Chạy cuối: typecheck + 93 unit test pass. Còn lại: review toàn nhánh (chưa làm), bàn giao.
 - Brief mỗi task tạo bằng: `bash <SDD skill>/scripts/task-brief <plan> N`, hoặc đọc thẳng mục "Task N" trong plan.
 
 ## Quy tắc đã chốt với người dùng
