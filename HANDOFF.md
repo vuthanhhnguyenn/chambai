@@ -15,8 +15,9 @@ Next.js 16 (App Router, `proxy.ts` thay middleware), TypeScript, Tailwind, shadc
 
 ## Tiến độ
 - Task 1-7 XONG và đã commit: scaffold; schema/RLS/quota (migration 0001-0003); auth; hàm chấm thuần; judge adapter + quota; nộp/chấm/chạy thử (migration 0004 compile_output, 0005 create_submission có advisory lock, 0006 claim_submission nguyên tử); cron `/api/judge-queued`.
-- Task 8-10 (trang chủ HS, trang làm bài, lịch sử): đã giao cho agent, có thể đang dở. Xem `git log` và `task-8-10-report.md` (nếu có) để biết.
-- Task 11-15 CHƯA LÀM: 11 shell admin + quản lý học sinh; 12 trình soạn bài (nhớ: `saveProblem` phải tự cập nhật `tests_updated_at`); 13 giao BTVN; 14 bảng theo dõi, chấm lại, câu báo phụ huynh; 15 README/triển khai.
+- Task 8-10 XONG (commit 9b7437a, f65b270, 791cbba; chỉ chạy typecheck).
+- Task 11-14 (admin: học sinh, soạn bài, giao BTVN, theo dõi/chấm lại/câu phụ huynh): đã giao 1 agent gộp lúc 10:27, có thể đang dở hoặc xong. Kiểm tra `git log` (tìm commit 'feat(admin)...') và `.superpowers/sdd/2026-11-30-web-cham-bai/task-11-14-report.md`. Nếu thiếu task nào thì làm tiếp theo brief `task-N-brief.md`.
+- Task 15 CHƯA LÀM: README/triển khai (xem mục 'Việc còn lại').
 - Brief mỗi task tạo bằng: `bash <SDD skill>/scripts/task-brief <plan> N`, hoặc đọc thẳng mục "Task N" trong plan.
 
 ## Quy tắc đã chốt với người dùng
@@ -38,3 +39,10 @@ Next.js 16 (App Router, `proxy.ts` thay middleware), TypeScript, Tailwind, shadc
 3. Xác nhận với người dùng câu báo mới agent tự thêm: "Máy chấm đang trục trặc. Bài của em sẽ được chấm lại sau nhé."
 4. README: tắt sign-up trên Supabase hosted, ghi chú default privileges, cách chạy các test chưa chạy, hướng dẫn spike Judge0.
 5. Đóng gói zip, gửi người dùng, báo cáo trung thực phần đã chạy và chưa chạy.
+
+## Cách làm tiếp (cho agent mới)
+1. `cd /home/claude/web-cham-bai && git log --oneline | head -20 && git status` để biết chính xác đang ở đâu. Tin git và sổ `progress.md` hơn bản tóm tắt này.
+2. Làm các task còn thiếu theo `task-N-brief.md` (trích từ plan). Mỗi task một commit, kèm hai dòng trailer ở trên. Không chạy test trong lúc code; cuối cùng chạy MỘT lần `npm run typecheck && npm test`.
+3. Task 15: viết README (cài đặt, biến môi trường trong `.env.example`, tạo project Supabase và chạy migration 0001-0006 + seed, TẮT sign-up, tạo giáo viên bằng `scripts/create-teacher.ts`, RapidAPI key, spike Judge0, Vercel + cron `5 0 * * *` và `CRON_SECRET`, cách chạy test tích hợp/e2e).
+4. Đóng gói: `zip -r web-cham-bai.zip web-cham-bai -x '*/node_modules/*' '*/.next/*'` rồi gửi người dùng.
+5. Báo cáo trung thực: đã chạy gì (test:sql, unit 79/79 đến Task 7, typecheck), chưa chạy gì (test tích hợp, e2e, spike, deploy, và code Task 8-14 chưa review).
