@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDownIcon, ArrowUpIcon, EyeIcon, ImagePlusIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, EyeIcon, FileUpIcon, ImagePlusIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { Markdown } from "@/components/Markdown";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { PhysicsQuestionInput, PhysicsQuizInput } from "@/lib/admin/physics";
 import type { PhysicsQuestionKind } from "@/lib/physics/grade";
+import { parseQuizMarkdown } from "@/lib/physics/import-quiz";
 import { deletePhysicsQuizAction, savePhysicsQuizAction } from "../actions";
 
 const DEFAULT_OPTIONS = [
@@ -124,6 +125,33 @@ export function PhysicsQuizForm({
     }
   }
 
+  async function importFile(file: File) {
+    const result = parseQuizMarkdown(await file.text());
+    if (!result.questions.length) {
+      toast.error(result.warnings[0] ?? "Không đọc được câu hỏi nào.");
+      return;
+    }
+    const imported: PhysicsQuestionInput[] = result.questions.map((q) => ({ ...q }));
+    const formEmpty = questions.length === 1 && questions[0].prompt_md.trim() === "";
+    let replace = formEmpty;
+    if (!formEmpty) {
+      replace = confirm(
+        `Thay toàn bộ ${questions.length} câu hiện tại bằng ${imported.length} câu trong file?\nBấm Hủy để thêm vào cuối.`,
+      );
+    }
+    setQuestions((cur) => (replace ? imported : [...cur, ...imported]));
+    if (!title.trim() && result.title) setTitle(result.title);
+    if (!descriptionMd.trim() && result.description_md) setDescriptionMd(result.description_md);
+    setPreviewIdx(null);
+    if (result.warnings.length) {
+      const shown = result.warnings.slice(0, 5).join("\n");
+      const more = result.warnings.length > 5 ? `\n+${result.warnings.length - 5} cảnh báo khác` : "";
+      toast.error(`Đã nhập ${imported.length} câu, cần kiểm tra:\n${shown}${more}`);
+    } else {
+      toast.success(`Đã nhập ${imported.length} câu. Kiểm tra lại rồi bấm Lưu.`);
+    }
+  }
+
   function save(e: React.FormEvent) {
     e.preventDefault();
     startTransition(async () => {
@@ -184,9 +212,25 @@ export function PhysicsQuizForm({
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold">Danh sách câu hỏi ({questions.length} câu)</h2>
-          <Button type="button" variant="outline" onClick={() => setQuestions((q) => [...q, emptyQuestion()])}>
-            <PlusIcon className="mr-1 size-4" /> Thêm câu hỏi
-          </Button>
+          <div className="flex items-center gap-2">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium hover:bg-muted">
+              <FileUpIcon className="size-4" />
+              Nhập từ file
+              <input
+                type="file"
+                accept=".md,.txt,text/markdown,text/plain"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void importFile(file);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            <Button type="button" variant="outline" onClick={() => setQuestions((q) => [...q, emptyQuestion()])}>
+              <PlusIcon className="mr-1 size-4" /> Thêm câu hỏi
+            </Button>
+          </div>
         </div>
 
         {questions.map((q, idx) => (
