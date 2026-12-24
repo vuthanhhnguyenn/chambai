@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { FileUpIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -74,17 +75,22 @@ export function ImportPanel({ existingTitles }: { existingTitles: string[] }) {
     <div className="max-w-4xl space-y-6">
       <div className="flex flex-wrap items-end gap-6 rounded-xl border bg-card p-4">
         <div className="space-y-1">
-          <Label htmlFor="import-file">File .md hoặc .txt</Label>
-          <input
-            id="import-file"
-            type="file"
-            accept=".md,.txt,text/markdown,text/plain"
-            className="block text-sm"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) void openFile(file);
-            }}
-          />
+          <div className="text-sm font-medium">File .md hoặc .txt</div>
+          <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border bg-primary px-3 text-sm font-medium text-primary-foreground focus-within:ring-2 focus-within:ring-ring">
+            <FileUpIcon className="size-4" />
+            {fileName || "Chọn file"}
+            <input
+              id="import-file"
+              type="file"
+              accept=".md,.txt,text/markdown,text/plain"
+              className="sr-only"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void openFile(file);
+                e.target.value = "";
+              }}
+            />
+          </label>
         </div>
         <div className="space-y-1">
           <Label htmlFor="import-lang">Ngôn ngữ</Label>
