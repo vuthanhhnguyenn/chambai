@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { AdminNav } from "@/components/AdminNav";
 import { Toaster } from "@/components/ui/sonner";
@@ -9,9 +10,14 @@ import { logout } from "../(hoc-sinh)/actions";
 
 export const dynamic = "force-dynamic";
 
+/** Tách riêng để số lượt chấm không chặn cả trang. */
+async function Quota() {
+  const quota = await getQuotaStatus();
+  return <QuotaBadge remaining={quota.remaining} limit={quota.limit} />;
+}
+
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requireTeacher();
-  const quota = await getQuotaStatus();
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -20,7 +26,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           Quản lý
         </Link>
         <div className="ml-auto flex items-center gap-3">
-          <QuotaBadge remaining={quota.remaining} limit={quota.limit} />
+          <Suspense fallback={null}>
+            <Quota />
+          </Suspense>
           <form action={logout}>
             <Button type="submit" variant="outline" size="sm">
               Thoát

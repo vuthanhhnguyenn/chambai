@@ -25,12 +25,10 @@ export async function proxy(request: NextRequest) {
     },
   );
 
-  // Không chèn code nào giữa createServerClient và getUser (làm mới session).
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Không chèn code nào giữa createServerClient và getClaims (làm mới session).
+  const { data: auth } = await supabase.auth.getClaims();
 
-  if (!user && PROTECTED.test(request.nextUrl.pathname)) {
+  if (!auth?.claims && PROTECTED.test(request.nextUrl.pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = "/dang-nhap";
     url.search = "";

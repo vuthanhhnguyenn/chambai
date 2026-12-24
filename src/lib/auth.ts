@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -24,22 +25,25 @@ export function isResponse(x: unknown): x is Response {
   return x instanceof Response;
 }
 
-/** Profile của người đang đăng nhập, hoặc null nếu chưa đăng nhập / không có profile / bị khóa. */
-export async function getCurrentProfile(): Promise<Profile | null> {
+/**
+ * Profile của người đang đăng nhập, hoặc null nếu chưa đăng nhập / không có profile / bị khóa.
+ * cache(): layout và page trong cùng một lần tải trang chỉ hỏi Supabase một lần.
+ */
+export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
   const supabase = await createServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
+  // getClaims tự xác minh chữ ký JWT (không gọi mạng khi project dùng khóa bất đối xứng).
+  const { data: auth } = await supabase.auth.getClaims();
+  const userId = auth?.claims.sub;
+  if (!userId) return null;
 
   const { data } = await supabase
     .from("profiles")
     .select("id, username, display_name, role, is_active")
-    .eq("id", user.id)
+    .eq("id", userId)
     .maybeSingle();
   if (!data || !data.is_active) return null;
   return data as Profile;
-}
+});
 
 export async function requireStudent(): Promise<Profile> {
   const profile = await getCurrentProfile();

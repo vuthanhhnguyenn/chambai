@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { CodeEditor } from "@/components/CodeEditor";
-import { Markdown } from "@/components/Markdown";
 import { ResultPanel } from "@/components/ResultPanel";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -16,7 +15,6 @@ import type { Language, RunResult } from "@/lib/judge/types";
 export type WorkspaceProblem = {
   id: string;
   title: string;
-  statement_md: string;
   sample_tests: { input: string; output: string }[];
   languages: Language[];
 };
@@ -59,7 +57,16 @@ function runOutputText(r: RunResult): string {
   }
 }
 
-export function Workspace({ assignmentId, problem }: { assignmentId: string; problem: WorkspaceProblem }) {
+export function Workspace({
+  assignmentId,
+  problem,
+  statement,
+}: {
+  assignmentId: string;
+  problem: WorkspaceProblem;
+  /** Đề bài đã dựng sẵn ở server, để trình duyệt không phải tải bộ Markdown + KaTeX. */
+  statement: ReactNode;
+}) {
   const [language, setLanguage] = useState<Language>(problem.languages[0] ?? "cpp");
   const [code, setCode] = useState<string>(STARTER_CODE[problem.languages[0] ?? "cpp"]);
   const [loaded, setLoaded] = useState(false);
@@ -154,7 +161,7 @@ export function Workspace({ assignmentId, problem }: { assignmentId: string; pro
     <div className="grid gap-6 lg:grid-cols-2">
       <section className="space-y-4">
         <h1 className="text-[28px] leading-tight font-bold">{problem.title}</h1>
-        <Markdown>{problem.statement_md}</Markdown>
+        {statement}
         {problem.sample_tests.map((s, i) => (
           <div key={i} className="space-y-2 rounded-2xl border bg-card p-4">
             <h2 className="font-bold">Ví dụ {i + 1}</h2>

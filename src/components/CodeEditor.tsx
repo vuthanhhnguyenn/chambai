@@ -1,7 +1,11 @@
 "use client";
 
-import CodeMirror from "@uiw/react-codemirror";
-import { languageExtension } from "@/components/code-lang";
+import dynamic from "next/dynamic";
+
+const CodeMirrorBox = dynamic(() => import("@/components/CodeMirrorBox"), {
+  ssr: false,
+  loading: () => <div className="h-90 animate-pulse bg-muted" />,
+});
 
 export function CodeEditor({
   value,
@@ -14,11 +18,11 @@ export function CodeEditor({
 }) {
   return (
     <div className="overflow-hidden rounded-2xl border" data-testid="code-editor">
-      <CodeMirror
+      <CodeMirrorBox
         value={value}
         onChange={onChange}
         height="360px"
-        extensions={[languageExtension(language)]}
+        language={language}
         basicSetup={{ lineNumbers: true, foldGutter: false }}
         style={{ fontSize: 15 }}
       />

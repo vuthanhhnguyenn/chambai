@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import Link from "next/link";
 import { StudentNav } from "@/components/StudentNav";
 import { Button } from "@/components/ui/button";
@@ -7,7 +8,7 @@ import { createAdminSupabase } from "@/lib/supabase/admin";
 import { logout } from "./actions";
 
 /** Tên giáo viên đầu tiên (học sinh không đọc được profile người khác nên dùng service role). */
-async function classTitle(): Promise<string> {
+const classTitle = unstable_cache(async (): Promise<string> => {
   const { data } = await createAdminSupabase()
     .from("profiles")
     .select("display_name")
@@ -17,11 +18,10 @@ async function classTitle(): Promise<string> {
     .maybeSingle();
   const name = data?.display_name?.trim().split(/\s+/).pop();
   return name ? `Lớp thầy ${name}` : "Lớp học";
-}
+}, ["class-title"], { revalidate: 3600 });
 
 export default async function StudentLayout({ children }: { children: React.ReactNode }) {
-  await requireStudent();
-  const title = await classTitle();
+  const [, title] = await Promise.all([requireStudent(), classTitle()]);
 
   return (
     <div className="flex min-h-screen flex-col text-lg">

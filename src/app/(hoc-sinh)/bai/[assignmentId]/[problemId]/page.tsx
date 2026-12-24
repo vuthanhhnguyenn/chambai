@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { Markdown } from "@/components/Markdown";
 import { requireStudent } from "@/lib/auth";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { Workspace, type WorkspaceProblem } from "./Workspace";
@@ -22,8 +23,15 @@ export default async function ProblemPage({
     .select("assignment_id, problems(id, title, statement_md, sample_tests, languages)")
     .eq("assignment_id", assignmentId)
     .eq("problem_id", problemId)
-    .maybeSingle<{ assignment_id: string; problems: WorkspaceProblem | null }>();
+    .maybeSingle<{ assignment_id: string; problems: (WorkspaceProblem & { statement_md: string }) | null }>();
   if (!link?.problems) notFound();
 
-  return <Workspace assignmentId={assignmentId} problem={link.problems} />;
+  const { statement_md, ...problem } = link.problems;
+  return (
+    <Workspace
+      assignmentId={assignmentId}
+      problem={problem}
+      statement={<Markdown>{statement_md}</Markdown>}
+    />
+  );
 }
