@@ -1,5 +1,6 @@
 import 'server-only';
 import { z } from 'zod';
+import { TEST_VISIBILITIES } from '@/lib/grading/visibility';
 import { createAdminSupabase } from '@/lib/supabase/admin';
 
 const MAX_TEXT = 100_000;
@@ -10,6 +11,7 @@ export const problemInputSchema = z.object({
   languages: z.array(z.enum(['cpp', 'python'])).min(1),
   timeLimitMs: z.number().int().min(100).max(5000),
   memoryLimitKb: z.number().int().min(1024).max(1_048_576),
+  testVisibility: z.enum(TEST_VISIBILITIES),
   tests: z
     .array(
       z.object({
@@ -38,6 +40,7 @@ export async function saveProblem(id: string | null, raw: ProblemInput): Promise
     languages: input.languages,
     time_limit_ms: input.timeLimitMs,
     memory_limit_kb: input.memoryLimitKb,
+    test_visibility: input.testVisibility,
     sample_tests: sampleTests,
     updated_at: new Date().toISOString(),
   };
@@ -129,18 +132,16 @@ export async function listProblems(): Promise<ProblemListItem[]> {
 
 export async function getProblemForEdit(id: string): Promise<(ProblemInput & { id: string }) | null> {
   const db = createAdminSupabase();
-  const { data: p, error } = await db
-    .from('problems')
-    .select('id, title, statement_md, languages, time_limit_ms, memory_limit_kb')
-    .eq('id', id)
-    .maybeSingle();
+  const [{ data: p, error }, { data: tests, error: tErr }] = await Promise.all([
+    db
+      .from('problems')
+      .select('id, title, statement_md, languages, time_limit_ms, memory_limit_kb, test_visibility')
+      .eq('id', id)
+      .maybeSingle(),
+    db.from('test_cases').select('input, expected_output, is_sample').eq('problem_id', id).order('ord'),
+  ]);
   if (error) throw new Error(`load problem failed: ${error.message}`);
   if (!p) return null;
-  const { data: tests, error: tErr } = await db
-    .from('test_cases')
-    .select('input, expected_output, is_sample')
-    .eq('problem_id', id)
-    .order('ord');
   if (tErr) throw new Error(`load tests failed: ${tErr.message}`);
   return {
     id: p.id,
@@ -149,6 +150,7 @@ export async function getProblemForEdit(id: string): Promise<(ProblemInput & { i
     languages: p.languages,
     timeLimitMs: p.time_limit_ms,
     memoryLimitKb: p.memory_limit_kb,
+    testVisibility: p.test_visibility,
     tests: (tests ?? []).map((t) => ({ input: t.input, expectedOutput: t.expected_output, isSample: t.is_sample })),
   };
 }

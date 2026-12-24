@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Markdown } from "@/components/Markdown";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -11,8 +11,13 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import type { ProblemInput } from "@/lib/admin/problems";
+import type { TestVisibility } from "@/lib/grading/visibility";
 import type { Language } from "@/lib/judge/types";
 import { deleteProblemAction, saveProblemAction } from "./actions";
+import { VISIBILITY_OPTIONS } from "./visibility-options";
+
+// Markdown + KaTeX khá nặng: chỉ tải khi bấm "Xem trước".
+const Markdown = dynamic(() => import("@/components/Markdown").then((m) => m.Markdown));
 
 const LANGS: { id: Language; label: string }[] = [
   { id: "cpp", label: "C++" },
@@ -26,6 +31,7 @@ const EMPTY: ProblemInput = {
   languages: ["cpp", "python"],
   timeLimitMs: 1000,
   memoryLimitKb: 262144,
+  testVisibility: "sample",
   tests: [],
 };
 
@@ -122,6 +128,21 @@ export function ProblemForm({
             value={form.timeLimitMs}
             onChange={(e) => patch({ timeLimitMs: Number(e.target.value) })}
           />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="test-visibility">Sau khi nộp, học sinh thấy</Label>
+          <select
+            id="test-visibility"
+            className="h-9 rounded-lg border bg-card px-3 text-sm"
+            value={form.testVisibility}
+            onChange={(e) => patch({ testVisibility: e.target.value as TestVisibility })}
+          >
+            {VISIBILITY_OPTIONS.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 

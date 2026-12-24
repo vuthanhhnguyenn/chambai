@@ -13,6 +13,7 @@ import {
   truncate,
   type TestView,
 } from './test-view';
+import { canSeeTest, type TestVisibility } from './visibility';
 import { isPythonSyntaxError, toVerdict, type Verdict } from './verdict';
 
 export type { TestView } from './test-view';
@@ -64,14 +65,20 @@ async function loadTestViews(
 ): Promise<TestView[]> {
   const { data, error } = await db
     .from('submission_results')
-    .select('verdict, time_ms, actual_output, test_cases(ord, input, expected_output, is_sample)')
+    .select('verdict, time_ms, actual_output, test_cases(ord, input, expected_output, is_sample, problems(test_visibility))')
     .eq('submission_id', sub.id);
   if (error) throw new Error(`load results failed: ${error.message}`);
   type Row = {
     verdict: Verdict;
     time_ms: number | null;
     actual_output: string | null;
-    test_cases: { ord: number; input: string; expected_output: string; is_sample: boolean } | null;
+    test_cases: {
+      ord: number;
+      input: string;
+      expected_output: string;
+      is_sample: boolean;
+      problems: { test_visibility: TestVisibility } | null;
+    } | null;
   };
   return ((data ?? []) as unknown as Row[])
     .filter((r) => r.test_cases)
@@ -79,6 +86,7 @@ async function loadTestViews(
       toTestView({
         ord: r.test_cases!.ord,
         isSample: r.test_cases!.is_sample,
+        visible: canSeeTest(r.test_cases!.problems?.test_visibility ?? 'sample', r.test_cases!.is_sample),
         verdict: r.verdict,
         timeMs: r.time_ms,
         input: r.test_cases!.input,
@@ -137,7 +145,7 @@ export async function gradeSubmission(
       .select('id, ord, input, expected_output, is_sample')
       .eq('problem_id', sub.problem_id)
       .order('ord'),
-    db.from('problems').select('time_limit_ms, memory_limit_kb').eq('id', sub.problem_id).single(),
+    db.from('problems').select('time_limit_ms, memory_limit_kb, test_visibility').eq('id', sub.problem_id).single(),
   ]);
   if (tErr || pErr || !problem) throw new Error(`load problem failed: ${(tErr ?? pErr)?.message}`);
   const cases = (tests ?? []) as TestRow[];
@@ -238,6 +246,9 @@ export async function gradeSubmission(
       return { status: 'system_error', passed: 0, total: n, tests: [], message: SYSTEM_ERROR_MESSAGE };
     }
 
+    const visible = canSeeTest(problem.test_visibility as TestVisibility, t.is_sample);
+    // Test mẫu luôn lưu output để giáo viên xem; toTestView mới quyết định học sinh thấy gì.
+    const actual = storedActualOutput(visible || t.is_sample, r.stdout);
     const verdict = toVerdict(r, t.expected_output) as Verdict;
     rows.push({
       submission_id: id,
@@ -245,17 +256,18 @@ export async function gradeSubmission(
       verdict,
       time_ms: r.timeMs ?? null,
       memory_kb: r.memoryKb ?? null,
-      actual_output: storedActualOutput(t.is_sample, r.stdout),
+      actual_output: actual,
     });
     views.push(
       toTestView({
         ord: t.ord,
         isSample: t.is_sample,
+        visible,
         verdict,
         timeMs: r.timeMs,
         input: t.input,
         expected: t.expected_output,
-        actual: storedActualOutput(t.is_sample, r.stdout),
+        actual,
       }),
     );
   }

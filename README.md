@@ -100,3 +100,27 @@ Giao diện `Judge` nằm ở `src/lib/judge/types.ts`; `getJudge()` trong `src/
 - Bài đang chấm bị coi là kẹt sau 120 giây rồi mới được nhận lại.
 - Các câu chữ mới do agent tự thêm cần thầy duyệt lại; danh sách ở `.superpowers/sdd/2026-11-30-web-cham-bai/task-8-10-report.md` và `task-11-14-report.md` (thư mục này không nằm trong git).
 - Câu báo khi máy chấm lỗi "Máy chấm đang trục trặc. Bài của em sẽ được chấm lại sau nhé." cũng do agent soạn, chưa được thầy xác nhận.
+
+## Nhập bài Tin từ file
+
+Admin → Bài tập Tin → Nhập từ file (`.md`/`.txt`). Mỗi bài là một mục `## Tên bài`:
+
+`````markdown
+## Bài 1. Tổng hai số
+**Tiêu đề:** Bài 1. Tổng hai số
+**Ngôn ngữ:** C++, Python
+**Thời gian:** 1000
+**Hiện test:** mẫu
+
+**Đề:**
+````
+Nhập hai số nguyên `a`, `b`. In ra tổng.
+````
+
+| # | Input | Output |
+|---|---|---|
+| ★1 | `3 5` | `8` |
+| 2 | `1` ⏎ `2` | `3` |
+`````
+
+★ là test mẫu; `⏎` là xuống dòng. `Ngôn ngữ`, `Thời gian`, `Hiện test` (`mẫu` / `tất cả` / `ẩn`) là tùy chọn. Khối lời giải mẫu bị bỏ qua.

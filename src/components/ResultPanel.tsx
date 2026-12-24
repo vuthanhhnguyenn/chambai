@@ -44,11 +44,11 @@ function TestRow({ t }: { t: TestView }) {
           <span className="ml-auto text-sm text-muted-foreground">{t.timeMs} ms</span>
         ) : null}
       </div>
-      {t.isSample ? (
+      {t.input !== undefined ? (
         <div className="grid gap-2 md:grid-cols-3">
-          <Block label="Input" text={t.input ?? ""} />
+          <Block label="Input" text={t.input} />
           <Block label="Kết quả đúng" text={t.expected ?? ""} />
-          <Block label="Kết quả của em" text={t.actual ?? ""} />
+          {t.actual !== undefined ? <Block label="Kết quả của em" text={t.actual} /> : null}
         </div>
       ) : null}
     </div>

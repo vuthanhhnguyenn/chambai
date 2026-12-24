@@ -22,6 +22,11 @@ const NAV_INFORMATICS: NavItem[] = [
     label: "Giao bài Tin",
     match: (p) => p.startsWith("/admin/giao-bai") || p.startsWith("/admin/theo-doi"),
   },
+  {
+    href: "/admin/bai-nop",
+    label: "Bài nộp",
+    match: (p) => p.startsWith("/admin/bai-nop"),
+  },
 ];
 
 const NAV_PHYSICS: NavItem[] = [

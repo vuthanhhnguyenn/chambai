@@ -16,9 +16,14 @@ export default async function ProblemsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Bài tập</h1>
-        <Button asChild>
-          <Link href="/admin/bai-tap/moi">Tạo bài mới</Link>
-        </Button>
+        <div className="flex gap-2">
+          <Button asChild variant="outline">
+            <Link href="/admin/bai-tap/nhap">Nhập từ file</Link>
+          </Button>
+          <Button asChild>
+            <Link href="/admin/bai-tap/moi">Tạo bài mới</Link>
+          </Button>
+        </div>
       </div>
       <Table>
         <TableHeader>

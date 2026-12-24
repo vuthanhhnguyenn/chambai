@@ -20,6 +20,30 @@ export async function saveProblemAction(
   return { ok: true, id: saved.id };
 }
 
+/** Tạo nhiều bài từ file. Trả về kết quả từng bài theo đúng thứ tự gửi lên. */
+export async function importProblemsAction(inputs: unknown): Promise<{ title: string; ok: boolean }[]> {
+  await requireTeacher();
+  const list = z.array(z.unknown()).min(1).max(50).parse(inputs);
+  const out: { title: string; ok: boolean }[] = [];
+  for (const raw of list) {
+    const parsed = problemInputSchema.safeParse(raw);
+    const title = String((raw as { title?: unknown } | null)?.title ?? "?");
+    if (!parsed.success) {
+      out.push({ title, ok: false });
+      continue;
+    }
+    try {
+      await saveProblem(null, parsed.data);
+      out.push({ title, ok: true });
+    } catch (e) {
+      console.error("import problem failed", e);
+      out.push({ title, ok: false });
+    }
+  }
+  revalidatePath("/admin/bai-tap");
+  return out;
+}
+
 export async function deleteProblemAction(id: string): Promise<void> {
   await requireTeacher();
   if (!z.uuid().safeParse(id).success) throw new Error("invalid id");

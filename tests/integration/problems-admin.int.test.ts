@@ -9,6 +9,7 @@ const base = (): ProblemInput => ({
   statementMd: "Đọc a b, in a+b.",
   languages: ["cpp", "python"],
   timeLimitMs: 1000,
+  testVisibility: "sample",
   memoryLimitKb: 262144,
   tests: [
     { input: "1 2", expectedOutput: "3", isSample: true },
