@@ -136,11 +136,10 @@ export default async function SubmissionsPage({
             <TableRow>
               <TableHead>Lúc nộp</TableHead>
               <TableHead>Học sinh</TableHead>
-              <TableHead>Bài</TableHead>
-              <TableHead>Bài giao</TableHead>
-              <TableHead>Ngôn ngữ</TableHead>
+              <TableHead>Bài (bấm để xem bài làm)</TableHead>
               <TableHead>Kết quả</TableHead>
-              <TableHead />
+              <TableHead>Ngôn ngữ</TableHead>
+              <TableHead>Bài giao</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -153,17 +152,16 @@ export default async function SubmissionsPage({
                   ) : null}
                 </TableCell>
                 <TableCell>{r.profiles?.display_name ?? "?"}</TableCell>
-                <TableCell className="font-medium">{r.problems?.title ?? "?"}</TableCell>
-                <TableCell>{r.assignments?.title ?? ""}</TableCell>
-                <TableCell>{LANG_LABEL[r.language] ?? r.language}</TableCell>
+                <TableCell>
+                  <Link href={`/admin/bai-nop/${r.id}`} prefetch={false} className="font-medium text-primary hover:underline">
+                    {r.problems?.title ?? "?"}
+                  </Link>
+                </TableCell>
                 <TableCell className={r.all_passed ? "font-medium text-emerald-700" : undefined}>
                   {r.status === "done" ? `${r.passed_count}/${r.total_count}` : (STATUS_LABEL[r.status] ?? r.status)}
                 </TableCell>
-                <TableCell className="text-right">
-                  <Link href={`/admin/bai-nop/${r.id}`} prefetch={false} className="text-primary hover:underline">
-                    Xem bài làm
-                  </Link>
-                </TableCell>
+                <TableCell>{LANG_LABEL[r.language] ?? r.language}</TableCell>
+                <TableCell>{r.assignments?.title ?? ""}</TableCell>
               </TableRow>
             ))}
           </TableBody>
